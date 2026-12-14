@@ -1,0 +1,5 @@
+# Certificado de Let's Encrypt automatico para {$DOMAIN} (p. ej. 3-80-12-9.sslip.io). WebSocket incluido.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy api:8000
+}

@@ -1,0 +1,48 @@
+# Desarrollo local: PostgreSQL + Redis + API.  `docker compose up --build`
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: cloudpos
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Se ejecuta solo la primera vez (volumen vacío): esquema, RLS, rol de la app y datos de ejemplo.
+      - ./backend/db/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      # Puerto distinto al 5432 habitual para no chocar con un PostgreSQL que ya tengas; cámbialo con DB_PORT.
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cloudpos"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    # Sin puerto publicado: solo la API lo usa, dentro de la red de Docker (así no choca con otro Redis).
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://cloudpos_app:cloudpos_app@db:5432/cloudpos
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-it-before-deploying-0123}
+      DEMO_USERS: ${DEMO_USERS:-1}   # cuentas de prueba (contraseña demo1234); ponlo a 0 fuera de desarrollo
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8000}:8000"
+
+volumes:
+  pgdata:

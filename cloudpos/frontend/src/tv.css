@@ -1,0 +1,77 @@
+/* Pantallas para televisión (cocina y turnos).
+ *
+ * CSS deliberadamente conservador para navegadores de TV antiguos (Chromium 53+):
+ * solo flexbox y márgenes (sin `gap`, `grid`, `clamp()`, `min()`, `inset`, `aspect-ratio`, `dvh`,
+ * `var()`, `:focus-visible` ni colores con sintaxis moderna) y todo en `em`, escalado desde un único
+ * tamaño de letra en función del ancho de la pantalla, para que se vea igual en 1280×720 que en 1920×1080.
+ * Si tocas este archivo, mantén esas reglas (hay una comprobación con `doiuse` descrita en el README).
+ */
+.tv, .tv * { box-sizing: border-box; }
+.tv {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #0E2A20;
+  color: #ECE4B7;
+  font-family: "Public Sans", Arial, Helvetica, sans-serif;
+  font-size: 18px;
+  font-size: 1.3vw;
+  line-height: 1.25;
+}
+.tv-num { font-family: "Archivo Narrow", "Arial Narrow", Arial, sans-serif; font-weight: 700; line-height: 1; }
+.tv a, .tv button { cursor: pointer; }
+.tv a:focus, .tv button:focus { outline: 0.2em solid #FFFFFF; outline-offset: 0.15em; }
+
+.tv-head { display: flex; align-items: baseline; padding: 0.8em 1.4em; border-bottom: 2px solid #143A2C; }
+.tv-head h1 { margin: 0; font-size: 2.1em; font-weight: 700; font-family: "Archivo Narrow", "Arial Narrow", Arial, sans-serif; }
+.tv-head-tenant { margin-left: 0.8em; font-size: 1.15em; color: #FBD1A2; }
+.tv-head-count { margin-left: 0.8em; font-size: 1.15em; color: #FBD1A2; }
+.tv-head-clock { margin-left: auto; font-size: 2.1em; }
+.tv-head-home { margin-left: 1em; font-size: 0.8em; color: #FBD1A2; text-decoration: underline; }
+
+.tv-empty { padding: 3em 1.5em; text-align: center; font-size: 1.6em; color: #FBD1A2; }
+
+/* ---- Cocina ---- */
+.tv-fixed { height: 100vh; overflow: hidden; }
+/* Lienzo: ocupa todo el alto libre bajo la cabecera; el tamaño de letra y las columnas los calcula tvfit.ts */
+.tv-board { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px; }
+.tv-tickets { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; }
+.tv-cell { padding: 0.4em; }
+
+.tv-ticket { background: #F6F1D9; color: #1B2A22; border-radius: 0.4em; overflow: hidden; padding-bottom: 0.9em; }
+.tv-ticket-bar { height: 0.55em; background: #FBD1A2; }
+.tv-ticket-bar.is-cooking { background: #1E7A4E; }
+.tv-ticket-top { display: flex; align-items: baseline; padding: 0.7em 0.9em 0; }
+.tv-ticket-n { font-size: 3em; }
+.tv-ticket-table { margin-left: 0.45em; font-size: 1.3em; font-weight: 700; }
+.tv-ticket-time { margin-left: auto; font-size: 1.9em; color: #4B5B51; }
+.tv-ticket-time.is-warn { color: #8A4A0B; }
+.tv-ticket-time.is-late { color: #A4372A; }
+.tv-ticket-tags { padding: 0.3em 0.9em 0; font-size: 0.95em; font-weight: 700; }
+.tv-tag { display: inline-block; padding: 0.1em 0.6em; border-radius: 0.3em; background: #FBD1A2; color: #1B2A22; }
+.tv-tag.is-cooking { background: #1E7A4E; color: #FFFFFF; }
+.tv-tag.is-late { margin-left: 0.4em; background: #A4372A; color: #FFFFFF; }
+.tv-lines { list-style: none; margin: 0; padding: 0.4em 0.9em 0; }
+.tv-line { display: flex; align-items: baseline; padding: 0.18em 0; font-size: 1.2em; font-weight: 600; }
+.tv-line-q { width: 1.7em; margin-right: 0.5em; text-align: right; font-size: 1.3em; font-family: "Archivo Narrow", "Arial Narrow", Arial, sans-serif; font-weight: 700; }
+.tv-note { margin: 0.5em 0.9em 0; padding: 0.4em 0.6em; background: #ECE4B7; border-left: 0.3em solid #8A4A0B; font-size: 1.05em; font-weight: 700; }
+.tv-actions { padding: 0.8em 0.9em 0; }
+.tv-btn { display: block; width: 100%; padding: 0.7em 0.5em; border: 0; border-radius: 0.3em; background: #1E7A4E; color: #FFFFFF; font-size: 1.2em; font-weight: 700; font-family: inherit; }
+.tv-btn.is-ready { background: #1A6B45; }
+
+/* ---- Turnos ---- */
+.tv-queue { display: flex; align-items: stretch; flex: 1 1 auto; }
+.tv-queue-left { width: 38%; padding: 1.4em; border-right: 2px solid #143A2C; }
+.tv-queue-right { width: 62%; padding: 1.4em; background: #1A6B45; color: #FFFFFF; }
+.tv-queue h2 { margin: 0 0 0.7em; font-size: 1.6em; font-weight: 700; }
+.tv-queue-left h2 { color: #FBD1A2; }
+.tv-queue-list { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.tv-queue-list li { margin: 0 0.7em 0.35em 0; }
+.tv-queue-station { display: block; font-size: 0.32em; font-weight: 700; font-family: "Public Sans", Arial, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.9; }
+.tv-queue-prep { font-size: 2.2em; }
+.tv-queue-ready { font-size: 3.6em; }
+.tv-queue-none { font-size: 1.3em; }
+@media (max-width: 700px) {
+  .tv-queue { display: block; }
+  .tv-queue-left, .tv-queue-right { width: auto; }
+}

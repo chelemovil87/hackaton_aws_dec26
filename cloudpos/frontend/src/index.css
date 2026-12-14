@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { min-height: 100%; }
+body {
+  background: #F6F1D9;
+  color: #1B2A22;
+  font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Foco visible con doble anillo (oscuro + claro): se distingue sobre fondos claros y oscuros (WCAG 2.4.7, 1.4.11).
+   Los navegadores sin :focus-visible descartan la segunda regla y mantienen siempre el anillo. */
+:focus { outline: 3px solid #0B1F17; outline-offset: 2px; box-shadow: 0 0 0 6px #FFFFFF; }
+:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+
+main:focus { outline: none; box-shadow: none; }
+
+@layer components {
+  .num { @apply font-display font-bold leading-none tabular-nums; }
+
+  .skip-link {
+    @apply absolute left-2 top-2 z-[100] -translate-y-24 rounded-lg bg-paper px-4 py-3 font-bold text-ink;
+  }
+  .skip-link:focus { @apply translate-y-0; }
+
+  .btn {
+    @apply inline-flex min-h-touch items-center justify-center rounded-lg border-2 border-transparent px-4 py-2 text-base font-bold;
+  }
+  .btn:disabled { @apply cursor-not-allowed opacity-50; }
+  .btn-primary { @apply bg-sand text-ink hover:bg-sand-dark; }
+  .btn-ready { @apply bg-ready text-paper hover:brightness-95; }
+  .btn-secondary { @apply border-edge bg-paper text-ink hover:bg-cream; }
+  .btn-danger { @apply border-late bg-paper text-late hover:bg-late hover:text-paper; }
+  .btn-ondark { @apply min-h-touch rounded-lg border-2 border-cream px-3 text-sm font-bold text-cream hover:bg-cream hover:text-khaki; }
+
+  .field {
+    @apply min-h-touch w-full rounded-lg border-2 border-edge bg-paper px-3 py-2 text-base text-ink placeholder:text-muted;
+  }
+
+  /* Opciones que se activan/desactivan (mesas, categorías, vistas): botón con aria-pressed */
+  .chip {
+    @apply inline-flex min-h-touch items-center justify-center rounded-full border-2 border-edge bg-paper px-4 font-semibold text-ink hover:bg-cream;
+  }
+  .chip[aria-pressed="true"] { @apply border-khaki bg-khaki text-cream hover:bg-khaki; }
+
+  .panel { @apply rounded-xl border border-line bg-paper; }
+}
+
+/* Banner de conexión: CSS plano para que también funcione en las pantallas de TV */
+.offline-banner {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 50;
+  background: #A4372A; color: #FFFFFF; padding: 0.6em 1em; text-align: center; font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

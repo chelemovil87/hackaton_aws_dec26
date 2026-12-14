@@ -1,0 +1,41 @@
+# Despliegue manual a AWS desde GitHub (Actions → "Desplegar en AWS" → Run workflow).
+# Autenticación con OIDC: no hay claves de AWS guardadas en el repositorio. Preparación única en docs/AWS.md.
+name: Desplegar en AWS
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: Región de AWS
+        default: us-east-1
+      demo_data:
+        description: Generar 90 días de ventas de ejemplo
+        type: boolean
+        default: true
+permissions:
+  id-token: write
+  contents: read
+concurrency: deploy-aws
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Instalar lightsailctl
+        run: |
+          sudo curl -fsSL https://s3.us-west-2.amazonaws.com/lightsailctl/latest/linux-amd64/lightsailctl -o /usr/local/bin/lightsailctl
+          sudo chmod +x /usr/local/bin/lightsailctl
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ inputs.region }}
+      - name: Desplegar
+        env:
+          AWS_REGION: ${{ inputs.region }}
+        run: ./deploy/deploy.sh ${{ inputs.demo_data && ' ' || '--no-demo-data' }}

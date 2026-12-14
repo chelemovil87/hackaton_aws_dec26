@@ -1,0 +1,6 @@
+# Scripts de instalación: esbuild necesita el suyo; core-js solo imprime un anuncio, así que se ignora a propósito.
+allowBuilds:
+  esbuild: true
+  core-js: false
+onlyBuiltDependencies:
+  - esbuild

@@ -1,0 +1,59 @@
+# CloudPOS en una sola maquina: PostgreSQL + API (con el frontend) + Caddy (HTTPS automatico).
+# Variables en .env (las escribe deploy-vm.sh): DOMAIN, POSTGRES_PASSWORD, APP_DB_PASSWORD, JWT_SECRET, INIT_ARGS
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cloudpos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cloudpos"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/lightsail/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      DEMO_USERS: "1"
+      STATIC_DIR: /srv/static
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: cloudpos
+      DB_USER: cloudpos_app
+      DB_PASSWORD: ${APP_DB_PASSWORD}
+      DB_ADMIN_USER: postgres
+      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_SSL: disable
+      JWT_SECRET: ${JWT_SECRET}
+    # db_init es idempotente: crea esquema, RLS, rol de aplicacion y datos de ejemplo solo la primera vez
+    command: ["sh", "-c", "python -m app.db_init ${INIT_ARGS:-} && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*'"]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
