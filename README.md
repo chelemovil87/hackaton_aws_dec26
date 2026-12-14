@@ -23,6 +23,10 @@
 
 ### 🚀 [**Probar la demo online → d3q2kpj8jow418.cloudfront.net**](https://d3q2kpj8jow418.cloudfront.net/login)
 
+🎥 **Vídeo de la demo (≤ 5 min):** <!-- PEGA AQUÍ EL ENLACE DEL VÍDEO -->
+
+**Prueba rápida:** entra con `dueno@la-esquina.demo` / `demo1234`, abre dos pestañas (*Comandas* y *Cocina*) y envía un pedido: aparece al instante.
+
 **🏆 Hackathon AWS desde Cero · Código Facilito + AWS · 11–14 de diciembre de 2026**
 
 </div>
@@ -160,6 +164,7 @@ flowchart TB
         RDS[("Amazon RDS<br/>PostgreSQL 16<br/>Row-Level Security")]
         REDIS[("Amazon ElastiCache<br/>Redis · pub/sub")]
         SM["AWS Secrets Manager"]
+        CW["Amazon CloudWatch<br/>Logs"]
     end
 
     M & K & C -->|HTTPS / WSS| CF
@@ -169,19 +174,32 @@ flowchart TB
     API -->|"TLS · rol cloudpos_app"| RDS
     API <-->|"eventos en vivo"| REDIS
     SM -.->|"JWT y credenciales"| API
+    API -.->|"registros"| CW
 ```
+
+### Qué hace cada servicio
+
+| Servicio | Para qué lo usa CloudPOS |
+|---|---|
+| **CloudFront + S3** | Sirve la PWA por HTTPS y reenvía `/api` y el WebSocket al balanceador |
+| **ALB + ECS Fargate** | Dos contenedores FastAPI sin servidores que gestionar |
+| **RDS PostgreSQL 16** | Datos con Row-Level Security: la base rechaza datos de otro negocio |
+| **ElastiCache Redis** | Pub/sub para repartir los eventos en vivo entre contenedores |
+| **Secrets Manager** | Credenciales de la base de datos y clave de sesión |
+| **CloudWatch Logs** | Registros de los contenedores |
+| **AWS CDK** | Toda la infraestructura como código, con un solo comando |
 
 ### Variantes alternativas
 
 | Variante | Servicios | Cuándo usarla |
 |---|---|---|
-| **CDK completa** (`deploy-cdk.sh`) | CloudFront · S3 · ALB · ECS Fargate · RDS · ElastiCache · Secrets Manager | Cuentas sin restricciones. Es la que corre en `eu-north-1`. |
+| **CDK completa** (`deploy-cdk.sh`) | CloudFront · S3 · ALB · ECS Fargate · RDS · ElastiCache · Secrets Manager · CloudWatch | **Despliegue principal.** Corre en `eu-north-1`, la única región que permite la cuenta del hackathon. |
 | **Lightsail Containers** (`deploy.sh`) | Contenedor único (API + front) + Lightsail Database con HTTPS gestionado | Cuando la organización bloquea CloudFormation, ECS o RDS. |
 | **Una sola máquina** (`deploy-vm.sh`) | Instancia Lightsail con Docker Compose, Postgres y Caddy (HTTPS automático) | Plan de reserva si también se bloquean los contenedores. |
 
 > **Nota:** la cuenta del hackathon limita las regiones con una política de organización; CloudFormation solo está permitido en **eu-north-1 (Estocolmo)**.
 
-El despliegue continuo se hace con **GitHub Actions** y un rol **OIDC** de IAM, así que no hay claves de acceso guardadas ([`deploy/github-oidc.yaml`](cloudpos/deploy/github-oidc.yaml)).
+Opcionalmente, el despliegue continuo puede hacerse con **GitHub Actions** y un rol **OIDC** de IAM, sin claves de acceso guardadas ([`deploy/github-oidc.yaml`](cloudpos/deploy/github-oidc.yaml)).
 
 ---
 
@@ -222,8 +240,8 @@ El despliegue continuo se hace con **GitHub Actions** y un rol **OIDC** de IAM, 
 | **Frontend** | React 18 · TypeScript · Vite 6 · Tailwind 3.4 · react-router 6 · gráficos SVG propios |
 | **Backend** | FastAPI · SQLAlchemy async · Pydantic · WebSocket |
 | **Datos** | PostgreSQL 16 (RLS) · Redis (pub/sub en tiempo real) |
-| **Infraestructura** | AWS CDK · CloudFront · S3 · ALB · ECS Fargate · RDS · ElastiCache · Secrets Manager · Lightsail |
-| **CI/CD** | GitHub Actions + IAM OIDC |
+| **Infraestructura** | AWS CDK · CloudFront · S3 · ALB · ECS Fargate · RDS · ElastiCache · Secrets Manager · CloudWatch Logs · Lightsail (alternativas) |
+| **CI/CD** | GitHub Actions + IAM OIDC (plantilla opcional) |
 | **Calidad** | pytest · `tsc --noEmit` · axe-core |
 
 ---
@@ -259,7 +277,7 @@ img/                   capturas y logos de este README
 ```bash
 cd cloudpos
 ./dev.sh               # Postgres + Redis + API en Docker, y el front con pnpm
-./dev.sh demo-data     # 75 días de ventas de ejemplo en «La Esquina»
+./dev.sh demo-data     # 90 días de ventas de ejemplo en «La Esquina»
 ./dev.sh stop          # parar  ·  ./dev.sh reset  para recrear la base
 ```
 
@@ -270,10 +288,11 @@ Abre <http://localhost:5173>. La API escucha en el puerto `8000`.
 | Negocio | Usuario | Rol |
 |---|---|---|
 | La Esquina | `dueno@la-esquina.demo` | Propietario |
-| La Esquina | `camarero@la-esquina.demo` | Camarero |
-| La Esquina | `cocina@la-esquina.demo` | Cocina y barra |
+| La Esquina | `lucia@la-esquina.demo` | Camarera |
+| La Esquina | `sergio@la-esquina.demo` | Cocinero |
 | La Esquina | `caja@la-esquina.demo` | Caja |
 | Burger Norte | `dueno@burger-norte.demo` | Propietario |
+| Burger Norte | `carlos@burger-norte.demo` | Camarero |
 
 ---
 
@@ -297,7 +316,7 @@ AWS_REGION=eu-north-1 ./deploy/deploy-cdk.sh
 ./deploy/destroy-vm.sh
 ```
 
-También desde GitHub: **Actions → Desplegar en AWS → Run workflow**.
+El workflow de GitHub Actions (`.github/workflows/deploy-aws.yml`) queda como plantilla; el despliegue verificado es `deploy-cdk.sh`.
 
 ---
 
@@ -319,7 +338,7 @@ La suite cubre permisos por rol, aislamiento entre negocios y los casos felices 
 
 ## 🚧 Límites conocidos y siguientes pasos
 
-- Se ha probado en televisores reales.
+- Probado en televisores reales; verificado en navegador y con el algoritmo de ajuste (`tvfit.ts`).
 - La PWA es instalable, pero **no funciona sin conexión a propósito**: los datos tienen que ir en vivo.
 - En Lightsail el tiempo real usa un hub en memoria con un solo contenedor; para escalar a varios nodos hace falta Redis, que ya usa la variante CDK.
 - **Ideas pendientes:** anular o corregir rondas, pasar una cuenta de mesa, dividir la cuenta, cierre de caja diario, facturas y contabilidad fiscal.
